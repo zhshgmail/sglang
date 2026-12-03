@@ -1,3 +1,4 @@
+import os
 import logging
 from abc import ABC
 from contextlib import contextmanager
@@ -74,7 +75,22 @@ class _TorchMemorySaverAdapterReal(TorchMemorySaverAdapter):
         return _memory_saver.disable()
 
     def pause(self, tag: str):
-        return _memory_saver.pause(tag=tag)
+        result = _memory_saver.pause(tag=tag)
+        if os.environ.get("AUTOPORT_TMS_STOCK_WORKER_SNAPSHOT") == "1":
+            pid = os.getpid()
+            if globals().get("_autoport_tms_stock_observed_pid") != pid:
+                globals()["_autoport_tms_stock_observed_pid"] = pid
+                try:
+                    from observe_stock_worker import observe_stock_worker
+                    cdll = _memory_saver._impl._binary_wrapper.cdll
+                    evidence = observe_stock_worker(cdll, torch_memory_saver)
+                except Exception as error:
+                    evidence = {"state": "UNVERIFIED", "detail": type(error).__name__}
+                try:
+                    logger.info("Autoport stock TMS rollout pid=%s tag=%r %s", pid, tag, evidence)
+                except Exception:
+                    pass
+        return result
 
     def resume(self, tag: str):
         return _memory_saver.resume(tag=tag)

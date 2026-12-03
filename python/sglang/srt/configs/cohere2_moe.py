@@ -12,7 +12,6 @@ except ImportError:  # older huggingface_hub
         return cls
 
 
-@strict
 class Cohere2MoeConfig(PreTrainedConfig):
     model_type = "cohere2_moe"
     keys_to_ignore_at_inference = ["past_key_values"]

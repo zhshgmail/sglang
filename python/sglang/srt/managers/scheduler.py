@@ -124,6 +124,7 @@ from sglang.srt.managers.io_struct import (
     LoadLoRAAdapterReqOutput,
     OpenSessionReqInput,
     PauseGenerationReqInput,
+    PostProcessWeightsReqInput,
     ProfileReq,
     ReleaseMemoryOccupationReqInput,
     RemoveExternalCorpusReqInput,
@@ -1319,6 +1320,10 @@ class Scheduler(
                     self.weight_updater.update_weights_from_ipc,
                 ),
                 (
+                    PostProcessWeightsReqInput,
+                    self.weight_updater.post_process_weights,
+                ),
+                (
                     GetWeightsByNameReqInput,
                     self.weight_updater.get_weights_by_name,
                 ),
@@ -1577,6 +1582,10 @@ class Scheduler(
             flush_cache=self.flush_cache,
             is_fully_idle=self.is_fully_idle,
             metrics_collector=self.metrics_collector,
+            disaggregation_mode=self.disaggregation_mode,
+            get_disagg_decode_transfer_queue=lambda: self.disagg_decode_transfer_queue,
+            get_disagg_decode_prealloc_queue=lambda: self.disagg_decode_prealloc_queue,
+            get_disagg_prefill_bootstrap_queue=lambda: self.disagg_prefill_bootstrap_queue,
         )
 
     def init_lora_drainer(self) -> None:
@@ -3721,6 +3730,12 @@ class Scheduler(
                 # The request will still run one decode forward pass.
                 # Then we reuse all existing code to clean up the KV cache allocation.
                 logger.debug(f"Abort running request. {req.rid=}")
+                if self.disaggregation_mode == DisaggregationMode.PREFILL and hasattr(
+                    req, "disagg_kv_sender"
+                ):
+                    sender = getattr(req, "disagg_kv_sender", None)
+                    if sender is not None and hasattr(sender, "abort"):
+                        sender.abort()
                 req.to_finish = FINISH_ABORT()
 
     def _pause_engine(self) -> Tuple[List[Req], int]:

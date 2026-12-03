@@ -854,6 +854,8 @@ class ServerArgs:
     weight_loader_prefetch_checkpoints: bool = False
     weight_loader_prefetch_num_threads: int = 4
     weight_loader_drop_cache_after_load: bool = False
+    update_weight_delta_chunk_bytes: int = 512 * 1024 * 1024
+    update_weight_delta_read_workers: int = 4
     remote_instance_weight_loader_seed_instance_ip: Optional[str] = None
     remote_instance_weight_loader_seed_instance_service_port: Optional[int] = None
     remote_instance_weight_loader_send_weights_group_ports: Optional[List[int]] = None
@@ -7118,6 +7120,18 @@ class ServerArgs:
             "--weight-loader-drop-cache-after-load",
             action="store_true",
             help="Call posix_fadvise(DONTNEED) on each safetensors shard after loading it.",
+        )
+        parser.add_argument(
+            "--update-weight-delta-chunk-bytes",
+            type=int,
+            default=ServerArgs.update_weight_delta_chunk_bytes,
+            help="Maximum bytes per delta weight chunk when applying delta updates.",
+        )
+        parser.add_argument(
+            "--update-weight-delta-read-workers",
+            type=int,
+            default=ServerArgs.update_weight_delta_read_workers,
+            help="Number of worker threads used to read delta weight files.",
         )
         parser.add_argument(
             "--remote-instance-weight-loader-seed-instance-ip",

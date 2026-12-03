@@ -856,6 +856,7 @@ class MultiLayerEagleWorkerV2(BaseSpecWorker):
                 recv_req.model_path,
                 recv_req.load_format,
                 recapture_cuda_graph=recv_req.recapture_cuda_graph,
+                files=recv_req.files,
             )
             if not success:
                 return success, message

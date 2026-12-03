@@ -286,7 +286,6 @@ class Qwen3Attention(nn.Module):
             save_kv_cache = False
         elif (
             not _is_npu
-            or forward_batch.forward_mode.is_extend_or_draft_extend_or_mixed()
         ):
             q, k, v = self.forward_prepare_native(
                 positions=positions,

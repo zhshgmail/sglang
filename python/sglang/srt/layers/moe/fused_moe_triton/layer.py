@@ -17,6 +17,7 @@ from sglang.srt.compilation.piecewise_context_manager import (
     is_in_piecewise_cuda_graph,
 )
 from sglang.srt.distributed import (
+    get_moe_ep_group,
     get_moe_expert_parallel_rank,
     get_moe_expert_parallel_world_size,
     get_moe_tensor_parallel_rank,
@@ -100,7 +101,7 @@ def create_moe_dispatcher(moe_runner_config: MoeRunnerConfig) -> BaseDispatcher:
     ):
         return MaybeTboDeepEPDispatcher(
             group=(
-                get_tp_group().device_group
+                get_moe_ep_group().device_group
                 if not a2a_backend.is_mori()
                 else get_tp_group()
             ),
@@ -793,6 +794,7 @@ class FusedMoE(torch.nn.Module):
                     "CompressedTensorsWNA16MoE",
                     "CompressedTensorsWNA16TritonMoE",
                 ]
+                and "zero" not in weight_name
             )
             else loaded_weight
         )
@@ -1012,6 +1014,7 @@ class FusedMoE(torch.nn.Module):
                     "CompressedTensorsWNA16MoE",
                     "CompressedTensorsWNA16TritonMoE",
                 ]
+                and "zero" not in weight_name
             )
             else loaded_weight
         )
