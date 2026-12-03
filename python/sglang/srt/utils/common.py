@@ -2399,6 +2399,7 @@ class SafeUnpickler(pickle.Unpickler):
         "sglang.srt.utils.",
         "sglang.srt.disaggregation.",
         "sglang.srt.managers.",
+        "slime.",
         "torch_npu.",
     }
 

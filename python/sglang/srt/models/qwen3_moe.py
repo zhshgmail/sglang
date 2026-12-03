@@ -668,7 +668,6 @@ class Qwen3MoeAttention(nn.Module):
             return hidden_states, forward_batch, None
         if (
             not _is_npu
-            or forward_batch.forward_mode.is_extend_or_draft_extend_or_mixed()
         ):
             return self.forward_prepare_native(
                 positions=positions,
