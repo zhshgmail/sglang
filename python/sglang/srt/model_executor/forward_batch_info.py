@@ -2211,7 +2211,9 @@ def compute_position(
             return extend_seq_lens.to(torch.int64), extend_seq_lens.to(torch.int32)
         if extend_prefix_lens.numel() != extend_seq_lens.numel():
             extend_prefix_lens = torch.zeros_like(extend_seq_lens)
-        positions, starts = compute_position_torch(extend_prefix_lens, extend_seq_lens)
+        positions, starts = compute_position_torch(
+            extend_prefix_lens, extend_seq_lens.to(torch.int64)
+        )
         return positions, starts.to(torch.int32)
     if support_triton(attn_backend):
         positions, extend_start_loc = compute_position_triton(
@@ -2231,9 +2233,8 @@ def compute_position_torch(
 ):
     positions = torch.cat(
         [
-            torch.arange(
-                prefix_len, prefix_len + extend_len, device=extend_prefix_lens.device
-            )
+            torch.arange(extend_len, dtype=torch.int64, device=extend_seq_lens.device)
+            + prefix_len
             for prefix_len, extend_len in zip(extend_prefix_lens, extend_seq_lens)
         ],
         axis=0,
