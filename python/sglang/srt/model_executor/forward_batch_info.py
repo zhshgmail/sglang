@@ -62,6 +62,7 @@ from sglang.srt.runtime_context import (
 )
 from sglang.srt.speculative.spec_info import SpecInputType
 from sglang.srt.utils import (
+    get_bool_env_var,
     is_cpu,
     is_hip,
     is_npu,
@@ -2204,6 +2205,14 @@ def compute_position(
     extend_seq_lens: torch.Tensor,
     extend_seq_lens_sum: int,
 ):
+    if _is_npu and get_bool_env_var("SGLANG_NPU_USE_TORCH_POSITION"):
+        # Match the Triton path's empty-prefix convention and int32 offsets.
+        if extend_seq_lens.numel() == 0:
+            return extend_seq_lens.to(torch.int64), extend_seq_lens.to(torch.int32)
+        if extend_prefix_lens.numel() != extend_seq_lens.numel():
+            extend_prefix_lens = torch.zeros_like(extend_seq_lens)
+        positions, starts = compute_position_torch(extend_prefix_lens, extend_seq_lens)
+        return positions, starts.to(torch.int32)
     if support_triton(attn_backend):
         positions, extend_start_loc = compute_position_triton(
             extend_prefix_lens,
